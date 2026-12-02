@@ -724,6 +724,8 @@ if (document.readyState === "loading") {
 
 
 
+
+
 // Actualiza la información cuando otra pestaña modifica el almacenamiento local.
 window.addEventListener("storage", (evento) => {
   if (evento.key === "skillup_tutores" || evento.key === "tutorias") {

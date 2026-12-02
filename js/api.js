@@ -3,7 +3,7 @@ const API_BASE_URL =
     ? "http://localhost:8080/api"
     : "https://backend-skillup-70zs.onrender.com/api";
 
-
+    
 async function apiRequest(endpoint, options = {}) {
   console.log(`API Request: ${endpoint}`, options);
   const sesion = typeof obtenerSesion === "function" ? obtenerSesion() : null;

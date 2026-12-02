@@ -427,7 +427,7 @@ elementoFormularioRegistroTutor.addEventListener('submit', async (evento) => {
           nivel: valorNivelConocimiento,
           precio: valorPrecioPorClase,
           experiencia: `${valorAnosExperiencia} años`,
-          modalidad: valorModalidadClase,
+          modalidad: valorModalidadClase.toUpperCase(),
           foto: fotoParaBD
         })
       });
