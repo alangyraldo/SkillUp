@@ -317,16 +317,5 @@ function cargarDatosEjemploEnLocalStorage() {
 
 // Cargar automáticamente solo si las listas están vacías
 document.addEventListener("DOMContentLoaded", () => {
-  const tutoresActuales = localStorage.getItem("skillup_tutores");
-  const tutoriasActuales = localStorage.getItem("tutorias");
-
-  if (!tutoresActuales || JSON.parse(tutoresActuales).length === 0) {
-    localStorage.setItem("skillup_tutores", JSON.stringify(tutoresEjemplo));
-  }
-
-  if (!tutoriasActuales || JSON.parse(tutoriasActuales).length === 0) {
-    localStorage.setItem("tutorias", JSON.stringify(tutoriasEjemplo));
-  }
-
   window.dispatchEvent(new CustomEvent("tutorias:cambio"));
 });
