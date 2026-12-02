@@ -1,152 +1,124 @@
-// Datos de ejemplo compartidos por buscar-tutor y perfil-tutor.
-// Se carga como script normal (no módulo) ANTES de buscar-tutor.js y perfil-tutor.js.
+// Catálogo de tutores compartido por buscar-tutor y perfil-tutor.
+// Fuente de verdad: el backend (GET /api/tutores). localStorage solo se usa como caché.
+// Se carga como script normal (no módulo) DESPUÉS de api.js y auth.js,
+// y ANTES de buscar-tutor.js y perfil-tutor.js.
 
-/* Catálogo inicial de tutores compartido entre los componentes de SkillUp. */
+// Lista compartida. Empieza vacía y se llena desde el backend.
+const tutores = [];
 
-// Crea un tutor con sus datos personales, académicos y horarios.
-function crearTutor(id, nombre, materia, nivel, precio, experiencia, modalidad, foto, horarios) {
-  // Devuelve el objeto con toda la información del tutor.
-  return {
-    id, // Identificador único del tutor.
-    nombre, // Nombre completo del tutor.
-    materia, // Materia que puede enseñar.
-    nivel, // Nivel de conocimiento que imparte.
-    precio, // Precio de una tutoría.
-    experiencia, // Años de experiencia del tutor.
-    modalidad, // Modalidad de las clases.
-    foto, // Ruta de la imagen del tutor.
-    rating: 4.8, // Calificación inicial de ejemplo.
-    resenas: 0, // Cantidad inicial de reseñas.
-    idiomas: ["Español"], // Idiomas que domina el tutor.
-    habilidades: [], // Habilidades específicas del tutor.
-    descripcion: `Tutor especializado en ${materia}.`, // Descripción inicial del tutor.
-    // Convierte los horarios recibidos en objetos con cupos.
-    horarios: horarios.map((horario, indice) => ({
-      id: `${id}-horario-${indice + 1}`, // Identificador único de cada horario.
-      dia: horario.dia, // Día de la semana de la clase.
-      hora: horario.hora, // Hora de inicio de la clase.
-      cuposIniciales: 20, // Capacidad inicial del horario.
-      cuposDisponibles: 20, // Cupos que quedan al comenzar.
-      activo: true // Indica si el horario permite reservas.
-    }))
-  };
+// Los ids reales del backend son numéricos. Los de ejemplo antiguos
+// ("sofia-velez", etc.) no lo son, y se descartan.
+function esIdReal(id) {
+  return /^\d+$/.test(String(id));
 }
 
-// Catálogo inicial con dos tutores por cada materia.
-const tutores = [
-  // Primer tutor de inglés.
-  crearTutor(
-    "sofia-velez", "Sofía Vélez", "Inglés", "Avanzado", 55000, "7 años", "En línea", "../incio/img/incio.jpg", [
-    { dia: "Martes", hora: "18:00" }, // Horario del martes.
-    { dia: "Jueves", hora: "19:00" } // Horario del jueves.
-  ]),
+// "LUNES" / "lunes" -> "Lunes"
+function capitalizarTexto(texto) {
+  const t = String(texto || "").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
-  // Segundo tutor de inglés.
-  crearTutor(
-    "laura-martinez", "Laura Martínez", "Inglés", "Intermedio", 45000, "4 años", "En línea", "../incio/img/persona(2).jpg", [
-    { dia: "Lunes", hora: "17:00" }, // Horario del lunes.
-    { dia: "Sábado", hora: "09:00" } // Horario del sábado.
-  ]),
+// Arma la imagen del tutor: foto del backend o avatar con sus iniciales.
+function fotoDelTutor(t, nombre) {
+  const avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(nombre)}`;
+  const foto = t.foto;
+  if (!foto || typeof foto !== "string") return avatar;
+  if (foto.startsWith("data:") || foto.startsWith("http")) return foto;
+  return `data:${t.fotoTipo || "image/jpeg"};base64,${foto}`;
+}
 
-  // Primer tutor de marketing digital.
-  crearTutor(
-    "andres-torres", "Andrés Torres", "Marketing digital", "Intermedio", 50000, "5 años", "En línea", "../incio/img/persona.jpg", [
-    { dia: "Lunes", hora: "16:00" }, // Horario del lunes.
-    { dia: "Miércoles", hora: "18:00" } // Horario del miércoles.
-  ]),
+// Convierte lo que devuelva el backend (si trae horarios) al formato del front.
+function convertirHorarios(t, anterior) {
+  if (Array.isArray(t.horarios) && t.horarios.length > 0) {
+    return t.horarios.map((h, i) => ({
+      id: `${t.id}-horario-${h.id ?? i + 1}`,
+      dia: capitalizarTexto(h.diaSemana || h.dia),
+      hora: String(h.horaInicio || h.hora || "").slice(0, 5),
+      cuposIniciales: Number(h.cupos ?? 1),
+      cuposDisponibles: Number(h.cuposDisponibles ?? h.cupos ?? 1),
+      activo: h.activo ?? true
+    }));
+  }
+  // Si el backend no trae horarios, se conservan los que ya había en la caché.
+  return anterior.horarios || [];
+}
 
-  // Segundo tutor de marketing digital.
-  crearTutor(
-    "camila-rojas", "Camila Rojas", "Marketing digital", "Avanzado", 60000, "6 años", "Híbrida", "../incio/img/persona(3).jpg", [
-    { dia: "Martes", hora: "19:00" }, // Horario del martes.
-    { dia: "Viernes", hora: "17:00" } // Horario del viernes.
-  ]),
-
-  // Primer tutor de fotografía.
-  crearTutor(
-    "sara-giraldo", "Sara Giraldo", "Fotografía", "Avanzado", 50000, "6 años", "En línea", "../incio/img/persona(4).jpg", [
-    { dia: "Lunes", hora: "09:00" }, // Horario del lunes.
-    { dia: "Miércoles", hora: "10:00" } // Horario del miércoles.
-  ]),
-
-  // Segundo tutor de fotografía.
-  crearTutor(
-    "mateo-ruiz", "Mateo Ruiz", "Fotografía", "Intermedio", 45000, "3 años", "Presencial", "../incio/img/tutor.jpg", [
-    { dia: "Jueves", hora: "15:00" }, // Horario del jueves.
-    { dia: "Sábado", hora: "11:00" } // Horario del sábado.
-  ]),
-
-  // Primer tutor de programación.
-  crearTutor(
-    "daniel-castro", "Daniel Castro", "Programación", "Avanzado", 65000, "8 años", "En línea", "../incio/img/persona.jpg", [
-    { dia: "Martes", hora: "18:00" }, // Horario del martes.
-    { dia: "Jueves", hora: "20:00" } // Horario del jueves.
-  ]),
-
-  // Segundo tutor de programación.
-  crearTutor(
-    "valentina-gomez", "Valentina Gómez", "Programación", "Intermedio", 55000, "4 años", "En línea", "../incio/img/persona(2).jpg", [
-    { dia: "Miércoles", hora: "17:00" }, // Horario del miércoles.
-    { dia: "Sábado", hora: "10:00" } // Horario del sábado.
-  ]),
-
-  // Primer tutor de matemáticas.
-  crearTutor(
-    "juan-perez", "Juan Pérez", "Matemáticas", "Avanzado", 50000, "6 años", "En línea", "../incio/img/persona(3).jpg", [
-    { dia: "Lunes", hora: "18:00" }, // Horario del lunes.
-    { dia: "Viernes", hora: "16:00" } // Horario del viernes.
-  ]),
-
-  // Segundo tutor de matemáticas.
-  crearTutor(
-    "natalia-diaz", "Natalia Díaz", "Matemáticas", "Intermedio", 40000, "3 años", "En línea", "../incio/img/persona(4).jpg", [
-    { dia: "Martes", hora: "16:00" }, // Horario del martes.
-    { dia: "Sábado", hora: "08:00" } // Horario del sábado.
-  ]),
-
-  // Primer tutor de diseño gráfico.
-  crearTutor(
-    "mariana-lopez", "Mariana López", "Diseño gráfico", "Avanzado", 60000, "7 años", "Híbrida", "../incio/img/tutor.jpg", [
-    { dia: "Miércoles", hora: "19:00" }, // Horario del miércoles.
-    { dia: "Viernes", hora: "18:00" } // Horario del viernes.
-  ]),
-
-  // Segundo tutor de diseño gráfico.
-  crearTutor(
-    "felipe-moreno", "Felipe Moreno", "Diseño gráfico", "Intermedio", 50000, "4 años", "En línea", "../incio/img/persona.jpg", [
-    { dia: "Jueves", hora: "17:00" }, // Horario del jueves.
-    { dia: "Sábado", hora: "14:00" } // Horario del sábado.
-  ])
-];
-
-/*cuando se abre Buscar tutor, recupera el catálogo guardado y lo combina con los tutores de ejemplo. 
-Si el identificador de un tutor ya existe, actualiza sus datos en lugar de crear un duplicado.*/
-
+// Lee la caché local (sin tutores de ejemplo antiguos) y actualiza la lista compartida.
 function sincronizarTutoresDesdeStorage() {
+  let catalogo = [];
+  try {
+    catalogo = JSON.parse(localStorage.getItem("skillup_tutores") || "[]");
+  } catch (e) {
+    catalogo = [];
+  }
+  if (!Array.isArray(catalogo)) catalogo = [];
 
-    const guardados = localStorage.getItem("skillup_tutores");
-
-    // Si no existe el catálogo, guarda los tutores iniciales.
-    if (guardados === null) {
-        localStorage.setItem("skillup_tutores", JSON.stringify(tutores));
-        return tutores;
-    }
-
-    // Recupera el catálogo que administra el dashboard.
-    const catalogo = JSON.parse(guardados);
-
-    // Actualiza la lista compartida.
-    tutores.splice(0, tutores.length, ...catalogo);
-
-    return tutores;
+  tutores.splice(0, tutores.length, ...catalogo.filter((t) => esIdReal(t.id)));
+  return tutores;
 }
 
-// Sincroniza el catálogo al cargar la página.
+// Pide los tutores reales al backend y REEMPLAZA la lista (no la mezcla).
+async function cargarTutoresDesdeBackend() {
+  const pagina = await apiRequest("/tutores?size=100&page=0");
+  const listaJava = Array.isArray(pagina?.content)
+    ? pagina.content
+    : Array.isArray(pagina)
+      ? pagina
+      : [];
+
+  let cache = [];
+  try {
+    cache = JSON.parse(localStorage.getItem("skillup_tutores") || "[]");
+  } catch (e) {
+    cache = [];
+  }
+
+  const tutoresReales = listaJava.map((t) => {
+    const anterior = cache.find((l) => String(l.id) === String(t.id)) || {};
+    const nombre =
+      [t.usuario?.nombre, t.usuario?.apellido].filter(Boolean).join(" ") || "Tutor";
+    const materia = t.materia?.nombre || "General";
+
+    return {
+      id: t.id,
+      usuarioId: t.usuario?.id ?? null,
+      nombre,
+      materia,
+      nivel: t.nivel || "Intermedio",
+      precio: Number(t.precio ?? t.precioBase ?? 0),
+      experiencia: t.experiencia || "",
+      modalidad: capitalizarTexto(t.modalidad || "VIRTUAL"),
+      foto: fotoDelTutor(t, nombre),
+      rating: anterior.rating || 4.8,
+      resenas: anterior.resenas || 0,
+      idiomas: anterior.idiomas || ["Español"],
+      habilidades: anterior.habilidades || [],
+      descripcion: anterior.descripcion || `Tutor especializado en ${materia}.`,
+      horarios: convertirHorarios(t, anterior)
+    };
+  });
+
+  tutores.splice(0, tutores.length, ...tutoresReales);
+
+  // Caché sin fotos (en base64 pesan mucho y pueden llenar localStorage).
+  try {
+    localStorage.setItem(
+      "skillup_tutores",
+      JSON.stringify(tutoresReales.map(({ foto, ...resto }) => resto))
+    );
+  } catch (e) {
+    console.warn("No se pudo guardar la caché de tutores:", e);
+  }
+
+  return tutores;
+}
+
+// Al abrir la página, muestra de inmediato lo que haya en la caché.
 sincronizarTutoresDesdeStorage();
 
 // Detecta cambios realizados desde otra pestaña.
-window.addEventListener("storage", evento => {
-    if (evento.key === "skillup_tutores") {
-        sincronizarTutoresDesdeStorage();
-    }
+window.addEventListener("storage", (evento) => {
+  if (evento.key === "skillup_tutores") {
+    sincronizarTutoresDesdeStorage();
+  }
 });

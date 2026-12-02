@@ -702,18 +702,24 @@ window.addEventListener("cupos:cambio", () => {
   render();
 });
 
-// Carga las tarjetas cuando se abre la página.
-render();
+// Arranque: tutores reales primero, luego las tutorías (que necesitan los nombres).
+async function iniciarPagina() {
+  render(); // muestra de inmediato lo que haya en la caché
 
-// Sincroniza las tutorías y fotografías desde MySQL.
+  try {
+    await cargarTutoresDesdeBackend();
+  } catch (error) {
+    console.error("No se pudieron cargar los tutores:", error);
+  }
+  render();
+
+  await sincronizarTutoriasCatalogo();
+}
+
 if (document.readyState === "loading") {
-    document.addEventListener(
-        "DOMContentLoaded",
-        sincronizarTutoriasCatalogo,
-        { once: true }
-    );
+  document.addEventListener("DOMContentLoaded", iniciarPagina, { once: true });
 } else {
-    sincronizarTutoriasCatalogo();
+  iniciarPagina();
 }
 
 // Actualiza la información cuando otra pestaña modifica el almacenamiento local.

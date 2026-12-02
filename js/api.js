@@ -1,5 +1,5 @@
-const API_BASE_URL = "https://backend-skillup-70zs.onrender.com/api";
-//const API_BASE_URL = "http://localhost:8080/api";
+//const API_BASE_URL = "https://backend-skillup-70zs.onrender.com/api";
+const API_BASE_URL = "http://localhost:8080/api";
 
 
 async function apiRequest(endpoint, options = {}) {
